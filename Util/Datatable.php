@@ -21,14 +21,10 @@ use Twig\Markup;
 class Datatable
 {
 
-    /**
-     * @var array<int, array<int, mixed>>|null
-     */
+    /** @var array<int, array<int, mixed>>|null */
     protected $_fixed_data = NULL;
 
-    /**
-     * @var array{all?: array{action: bool, search: bool}, js: array<mixed>}
-     */
+    /** @var array{all?: array{action: bool, search: bool}, js: array<mixed>} */
     protected $_config;
 
     /** @var boolean */
@@ -37,9 +33,7 @@ class Datatable
     /** @var boolean */
     protected $_has_renderer_action = false;
 
-    /**
-     * @var array<mixed>|null
-     */
+    /** @var array<mixed>|null */
     protected $_multiple;
 
     /** @var \Ali\DatatableBundle\Util\Factory\Query\QueryInterface */
@@ -48,42 +42,28 @@ class Datatable
     /** @var \Symfony\Component\HttpFoundation\Request */
     protected $_request;
 
-    /**
-     * @var \Closure|null
-     */
+    /** @var \Closure|null */
     protected $_renderer = NULL;
 
-    /**
-     * @var array<int, array{view: string, params?: array<string, mixed>}>|null
-     */
+    /** @var array<int, array{view: string, params?: array<string, mixed>}>|null */
     protected $_renderers = NULL;
 
-    /**
-     * @var Renderer|null
-     */
+    /** @var Renderer|null */
     protected $_renderer_obj = null;
 
     /** @var boolean */
     protected $_search;
 
-    /**
-     * @var array<int>
-     */
+    /** @var array<int> */
     protected $_search_fields = array();
 
-    /**
-     * @var array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter>
-     */
+    /** @var array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> */
     protected $_filter_fields = array();
 
-    /**
-     * @var array<string, Datatable>
-     */
+    /** @var array<string, Datatable> */
     protected static $_instances = array();
 
-    /**
-     * @var Datatable|null
-     */
+    /** @var Datatable|null */
     protected static $_current_instance = NULL;
 
     private FormFactoryInterface $form_factory;
@@ -158,8 +138,8 @@ class Datatable
      * @param string $cond
      * @param string|null $force_index
      *
-     * @return \Ali\DatatableBundle\Util\Datatable
      * @param class-string|null $force_index_class
+     * @return \Ali\DatatableBundle\Util\Datatable
      */
     public function addJoinWithForcedIndex($join_field, $alias, $type = Join::INNER_JOIN, $cond = '', ?string $force_index = null, ?string $force_index_class = null)
     {

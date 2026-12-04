@@ -85,6 +85,6 @@ class TestKernel extends Kernel implements CompilerPassInterface
     private function getTmpDir(): string
     {
         // one cache per checkout, so a copy of the bundle never runs another copy's container
-        return sys_get_temp_dir() . '/ali_datatable_tests/' . md5(__DIR__) . '/' . Kernel::VERSION;
+        return sprintf('%s/ali_datatable_tests/%s/%s', sys_get_temp_dir(), md5(__DIR__), Kernel::VERSION);
     }
 }

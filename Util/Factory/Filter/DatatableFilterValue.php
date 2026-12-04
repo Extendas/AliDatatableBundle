@@ -6,9 +6,7 @@ use Ali\DatatableBundle\Util\Exceptions\InvalidFilterValueLabelException;
 
 class DatatableFilterValue
 {
-    /**
-     * @var mixed
-     */
+    /** @var mixed */
     protected $value;
 
     /** @var string */

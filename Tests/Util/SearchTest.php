@@ -5,7 +5,6 @@ namespace Ali\DatatableBundle\Tests\Util;
 use Ali\DatatableBundle\Tests\BaseTestCase;
 use Ali\DatatableBundle\Tests\TestBundle\Entity\Feature;
 use Ali\DatatableBundle\Tests\TestBundle\Entity\Product;
-use Ali\DatatableBundle\Util\Datatable;
 use Ali\DatatableBundle\Util\Factory\Fields\DQLDatatableField;
 use Ali\DatatableBundle\Util\Factory\Fields\EntityDatatableField;
 use Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter;

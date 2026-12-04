@@ -10,9 +10,7 @@ namespace Ali\DatatableBundle\Util\Factory\Fields;
  */
 class EntityDatatableField extends DatatableField
 {
-    /**
-     * @var string[]
-     */
+    /** @var string[] */
     protected $entity_fields;
 
     /**

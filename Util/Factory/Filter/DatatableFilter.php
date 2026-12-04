@@ -14,20 +14,14 @@ class DatatableFilter
 
     /** @var string|null defaults to the field of the column this filter is placed on */
     protected $search_field = null;
-    /**
-     * @var bool
-     */
+    /** @var bool */
     protected $multi_select_enabled = false;
 
     /** @var DatatableFilterValue[] */
     protected $filter_values = [];
-    /**
-     * @var string
-     */
+    /** @var string */
     protected $search_type;
-    /**
-     * @var mixed
-     */
+    /** @var mixed */
     protected $default_value;
 
     /**
@@ -191,10 +185,10 @@ class DatatableFilter
      * @param array<mixed> $entities
      * @param string $label_getter
      *
-     * @return DatatableFilter
      * @param string|null $search_field
      * @param string $value_getter
      * @param bool $multi_select_enabled
+     * @return DatatableFilter
      */
     public static function constructEntityFilterV2($search_field, array $entities, $label_getter = '__toString', $value_getter = 'getId', $multi_select_enabled = false)
     {

@@ -12,9 +12,7 @@ namespace Ali\DatatableBundle\Util\Factory\Filter;
  */
 class MultiSelectFilter extends DatatableFilter
 {
-    /**
-     * @var string
-     */
+    /** @var string */
     protected $search_field;
 
     /**

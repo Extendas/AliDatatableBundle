@@ -26,9 +26,7 @@ class DoctrineBuilder implements QueryInterface
     private const SEARCH_MODE_IN = 'in';
     private const SEARCH_MODE_BETWEEN = 'between';
 
-    /**
-     * @var EntityManagerInterface
-     */
+    /** @var EntityManagerInterface */
     protected $em;
 
     /** @var \Symfony\Component\HttpFoundation\Request */
@@ -43,14 +41,10 @@ class DoctrineBuilder implements QueryInterface
     /** @var string */
     protected $entity_alias;
 
-    /**
-     * @var array<int|string, DatatableField|string>
-     */
+    /** @var array<int|string, DatatableField|string> */
     protected $fields;
 
-    /**
-     * @var string|null
-     */
+    /** @var string|null */
     protected $order_field = NULL;
 
     /** @var string */
@@ -59,30 +53,22 @@ class DoctrineBuilder implements QueryInterface
     /** @var string */
     protected $where = NULL;
 
-    /**
-     * @var array<int, array<int, string>>
-     */
+    /** @var array<int, array<int, string>> */
     protected $joins = array();
 
     /** @var boolean */
     protected $has_action = true;
 
-    /**
-     * @var array<mixed>|null
-     */
+    /** @var array<mixed>|null */
     protected $fixed_data = NULL;
 
-    /**
-     * @var \Closure|null
-     */
+    /** @var \Closure|null */
     protected $renderer = NULL;
 
     /** @var boolean */
     protected $search = FALSE;
 
-    /**
-     * @var array<string, mixed>
-     */
+    /** @var array<string, mixed> */
     protected $query_hints;
 
     /** @var IndexHint[] */
@@ -295,8 +281,8 @@ class DoctrineBuilder implements QueryInterface
      * @param string $type
      * @param string $cond
      *
-     * @return DoctrineBuilder
      * @param 'ON'|'WITH'|null $condition_type
+     * @return DoctrineBuilder
      */
     public function addJoin($join_field, $alias, $type = Join::INNER_JOIN, $cond = '', $condition_type = Join::WITH)
     {
@@ -366,8 +352,8 @@ class DoctrineBuilder implements QueryInterface
     /**
      * get total records
      *
-     * @return mixed
      * @param array<int|string, DatatableFilter> $filter_fields
+     * @return mixed
      */
     public function getTotalRecords(array $filter_fields=[])
     {
@@ -520,8 +506,8 @@ class DoctrineBuilder implements QueryInterface
     /**
      * get data
      *
-     * @return array{array<int, array<int, mixed>>, array<int, mixed>}
      * @param array<int|string, DatatableFilter> $filter_fields
+     * @return array{array<int, array<int, mixed>>, array<int, mixed>}
      */
     public function getData(array $filter_fields=[])
     {

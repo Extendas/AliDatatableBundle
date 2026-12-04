@@ -76,7 +76,7 @@ class DatatableTest extends BaseTestCase
     {
         $datatable = $this->products($this->createDatatable())->setRenderer(function (array &$row): void
         {
-            $row[0] = '<b>' . $row[0] . '</b>';
+            $row[0] = "<b>{$row[0]}</b>";
         });
 
         $this->assertSame('<b>Laptop</b>', $this->decode($datatable)['aaData'][0][0]);

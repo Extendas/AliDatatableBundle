@@ -104,6 +104,7 @@ class AliDatatableExtension extends AbstractExtension
         $main_template            = '@AliDatatable/Main/index.html.twig';
         if (isset($options['main_template']))
         {
+            /** @var string $main_template */
             $main_template = $options['main_template'];
         }
         $session                  = $this->request_stack->getSession();
@@ -113,7 +114,6 @@ class AliDatatableExtension extends AbstractExtension
         $sess_dtb[$id]            = $rawjs;
         $session->set('datatable', $sess_dtb);
 
-        /** @var string $main_template */
         return $this->twig->render($main_template, $options);
     }
 

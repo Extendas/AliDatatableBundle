@@ -16,8 +16,8 @@ interface QueryInterface
     /**
      * get total records
      * 
-     * @return mixed
      * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
+     * @return mixed
      */
     function getTotalRecords(array $filter_fields=[]);
 
@@ -31,16 +31,16 @@ interface QueryInterface
     /**
      * get sql query
      *
-     * @return array{string|null, mixed}
      * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
+     * @return array{string|null, mixed}
      */
     function getQuery(array $filter_fields=[]);
 
     /**
      * get data
      * 
-     * @return array{array<int, array<int, mixed>>, array<int, mixed>}
      * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
+     * @return array{array<int, array<int, mixed>>, array<int, mixed>}
      */
     function getData(array $filter_fields=[]);
 

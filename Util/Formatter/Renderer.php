@@ -6,19 +6,13 @@ use Twig\Environment;
 
 class Renderer
 {
-    /**
-     * @var array<int, array{view: string, params?: array<string, mixed>}>
-     */
+    /** @var array<int, array{view: string, params?: array<string, mixed>}> */
     protected $_renderers = NULL;
 
-    /**
-     * @var array<int|string, mixed>
-     */
+    /** @var array<int|string, mixed> */
     protected $_fields = NULL;
 
-    /**
-     * @var int|false
-     */
+    /** @var int|false */
     protected $_identifier_index = NULL;
     private Environment $twig;
 
