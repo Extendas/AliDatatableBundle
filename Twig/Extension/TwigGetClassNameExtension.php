@@ -14,7 +14,7 @@ use Twig\TwigFilter;
 class TwigGetClassNameExtension extends AbstractExtension
 {
     /**
-     * @return array
+     * @return TwigFilter[]
      */
     public function getFilters()
     {
@@ -24,7 +24,7 @@ class TwigGetClassNameExtension extends AbstractExtension
     }
 
     /**
-     * @param $object
+     * @param object $object
      *
      * @return string
      */

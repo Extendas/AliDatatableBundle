@@ -4,13 +4,20 @@ namespace Ali\DatatableBundle\Util\Factory\Query;
 
 use Doctrine\ORM\Query\Expr\Join;
 
+/**
+ * @method mixed setGroupBy(string $group)
+ * @method mixed andWhere(string $where)
+ * @method mixed setParameter(string $key, mixed $value)
+ * @method mixed setExperimentalQuerying(string $lowest_entity_field_id)
+ */
 interface QueryInterface
 {
 
     /**
      * get total records
      * 
-     * @return integer 
+     * @return mixed
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
      */
     function getTotalRecords(array $filter_fields=[]);
 
@@ -24,14 +31,16 @@ interface QueryInterface
     /**
      * get sql query
      *
-     * @return string
+     * @return array{string|null, mixed}
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
      */
     function getQuery(array $filter_fields=[]);
 
     /**
      * get data
      * 
-     * @return array
+     * @return array{array<int, array<int, mixed>>, array<int, mixed>}
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
      */
     function getData(array $filter_fields=[]);
 
@@ -41,16 +50,16 @@ interface QueryInterface
      * @param string $entity_name
      * @param string $entity_alias
      * 
-     * @return Datatable 
+     * @return $this
      */
     function setEntity($entity_name, $entity_alias);
 
     /**
      * set fields
      * 
-     * @param array $fields
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Fields\DatatableField|string> $fields
      * 
-     * @return Datatable 
+     * @return $this
      */
     function setFields(array $fields);
 
@@ -71,28 +80,28 @@ interface QueryInterface
     /**
      * Get query parameters
      *
-     * @return array
+     * @return \Doctrine\Common\Collections\ArrayCollection<int, \Doctrine\ORM\Query\Parameter>
      */
     function getParameters();
 
     /**
      * Get joins
      *
-     * @return array
+     * @return array<int, array<int, string>>
      */
     function getJoins();
 
     /**
      * get fields
      * 
-     * @return array
+     * @return array<int|string, \Ali\DatatableBundle\Util\Factory\Fields\DatatableField|string>
      */
     function getFields();
 
     /**
      * get order field
      *
-     * @return string
+     * @return string|null
      */
     function getOrderField();
 
@@ -109,16 +118,16 @@ interface QueryInterface
      * @param string $order_field
      * @param string $order_type
      * 
-     * @return Datatable 
+     * @return $this
      */
     function setOrder($order_field, $order_type);
 
     /**
      * set fixed data
      * 
-     * @param type $data
+     * @param array<mixed>|null $data
      * 
-     * @return Datatable 
+     * @return $this
      */
     function setFixedData($data);
 
@@ -126,9 +135,9 @@ interface QueryInterface
      * set query where
      * 
      * @param string $where
-     * @param array  $params
+     * @param array<string, mixed> $params
      * 
-     * @return Datatable 
+     * @return $this
      */
     function setWhere($where, array $params = array());
 
@@ -137,7 +146,7 @@ interface QueryInterface
      *
      * @param bool $search
      *
-     * @return Datatable
+     * @return $this
      */
     function setSearch($search);
 
@@ -156,17 +165,20 @@ interface QueryInterface
      * @param string $type
      * @param string $cond
      * 
-     * @return Datatable 
+     * @return $this
      */
     function addJoin($join_field, $alias, $type = Join::INNER_JOIN, $cond = '');
 
     /**
-     * @param $hint
-     * @param $value
+     * @param string $hint
+     * @param mixed $value
      *
-     * @return DoctrineBuilder
+     * @return $this
      */
     function AddQueryHint($hint, $value);
 
+    /**
+     * @return void
+     */
     function addForcedIndex(string $table_name, string $index_name);
 }

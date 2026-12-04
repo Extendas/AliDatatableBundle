@@ -10,9 +10,15 @@ namespace Ali\DatatableBundle\Util\Factory\Fields;
  */
 class EntityDatatableField extends DatatableField
 {
-    /** @var array */
+    /**
+     * @var string[]
+     */
     protected $entity_fields;
 
+    /**
+     * @param string $field
+     * @param string[] $entity_fields
+     */
     public function __construct($field, array $entity_fields)
     {
         parent::__construct($field);
@@ -25,7 +31,7 @@ class EntityDatatableField extends DatatableField
     }
 
     /**
-     * @return array
+     * @return string[]
      */
     public function getEntityFields()
     {
@@ -33,7 +39,7 @@ class EntityDatatableField extends DatatableField
     }
 
     /**
-     * @param array $entity_fields
+     * @param string[] $entity_fields
      * @return EntityDatatableField
      */
     public function setEntityFields($entity_fields)

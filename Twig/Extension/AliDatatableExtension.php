@@ -34,6 +34,7 @@ class AliDatatableExtension extends AbstractExtension
 
     /**
      * {@inheritdoc}
+     * @return TwigFunction[]
      */
     public function getFunctions(): array
     {
@@ -44,6 +45,7 @@ class AliDatatableExtension extends AbstractExtension
 
     /**
      * {@inheritdoc}
+     * @return TwigFilter[]
      */
     public function getFilters(): array
     {
@@ -62,26 +64,30 @@ class AliDatatableExtension extends AbstractExtension
     public function dtatransFilter($id)
     {
         $translator = $this->translator;
-        $callback   = function($id) {
+        $callback   = function(string $id): string {
             $path = $this->kernel->locateResource('@AliDatatableBundle/Resources/translations/messages.en.yml');
-            return \Symfony\Component\Yaml\Yaml::parse(file_get_contents($path))['ali']['common'][explode('.', $id)[2]];
+            /** @var array{ali: array{common: array<string, string>}} $messages */
+            $messages = \Symfony\Component\Yaml\Yaml::parse((string)file_get_contents($path));
+            return $messages['ali']['common'][explode('.', $id)[2]];
         };
         return $translator->trans($id) === $id ? $callback($id) : $translator->trans($id);
     }
 
     /**
-     * Converts a string to time
-     * 
-     * @param string $string
-     * @return int 
+     * Renders the datatable and keeps its script in the session
+     *
+     * @param array<string, mixed> $options
+     * @return string
      */
     public function datatable($options)
     {
         if (!isset($options['id']))
         {
-            $options['id'] = 'ali-dta_' . md5(rand(1, 100));
+            $options['id'] = 'ali-dta_' . md5((string)rand(1, 100));
         }
-        $dt                       = Datatable::getInstance($options['id']);
+        /** @var string $id */
+        $id                       = $options['id'];
+        $dt                       = Datatable::getInstance($id);
         $config                   = $dt->getConfiguration();
         $options['js_conf']       = json_encode($config['js']);
         $options['js']            = json_encode($options['js']);
@@ -102,13 +108,19 @@ class AliDatatableExtension extends AbstractExtension
         }
         $session                  = $this->request_stack->getSession();
         $rawjs                    = $this->twig->render('@AliDatatable/Internal/script.html.twig', $options);
+        /** @var array<string, string> $sess_dtb */
         $sess_dtb                 = $session->get('datatable', array());
-        $sess_dtb[$options['id']] = $rawjs;
+        $sess_dtb[$id]            = $rawjs;
         $session->set('datatable', $sess_dtb);
 
+        /** @var string $main_template */
         return $this->twig->render($main_template, $options);
     }
 
+    /**
+     * @param string $id
+     * @return \Symfony\Component\Form\FormInterface<mixed>
+     */
     private function createDeleteForm($id)
     {
         return $this->createFormBuilder(['id' => $id])
@@ -116,6 +128,11 @@ class AliDatatableExtension extends AbstractExtension
             ->getForm();
     }
 
+    /**
+     * @param mixed $data
+     * @param array<string, mixed> $options
+     * @return \Symfony\Component\Form\FormBuilderInterface<mixed>
+     */
     public function createFormBuilder($data = null, array $options = array())
     {
         return $this->form_factory->createBuilder('Symfony\Component\Form\Extension\Core\Type\FormType', $data, $options);
