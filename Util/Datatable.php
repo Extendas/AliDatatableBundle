@@ -207,6 +207,7 @@ class Datatable
         }
         if (!is_null($this->_renderer_obj))
         {
+            $renderer_obj = $this->_renderer_obj;
             // ->setRenderers() always renders every column through Twig (falling back to
             // _default.html.twig's {{ dt_item }}), so auto-escaping is guaranteed here.
             // The ->setRenderer() closure's output (if any) still needs marking as safe,
@@ -215,7 +216,7 @@ class Datatable
             {
                 $this->_markRendererOutputAsSafe($data, $raw_data);
             }
-            $this->_renderer_obj->applyTo($data, $objects);
+            $renderer_obj->applyTo($data, $objects);
         }
         else
         {
@@ -250,8 +251,8 @@ class Datatable
      * Twig\Markup - the same "already safe" marker the |raw filter produces - so the later
      * Twig pass doesn't mangle them.
      *
-     * @param array $data     data after the renderer closure ran (modified in place)
-     * @param array $raw_data data as it was before the renderer closure ran
+     * @param array<int, array<int, mixed>> $data     data after the renderer closure ran (modified in place)
+     * @param array<int, array<int, mixed>> $raw_data data as it was before the renderer closure ran
      *
      * @return void
      */
@@ -281,8 +282,8 @@ class Datatable
      * escaping - i.e. when the table has no renderer at all, or only a ->setRenderer() closure
      * that may leave some columns (or all rows, for columns it doesn't touch) unrendered.
      *
-     * @param array $data     data after any ->setRenderer() closure ran (modified in place)
-     * @param array $raw_data data as it was before the ->setRenderer() closure ran
+     * @param array<int, array<int, mixed>> $data     data after any ->setRenderer() closure ran (modified in place)
+     * @param array<int, array<int, mixed>> $raw_data data as it was before the ->setRenderer() closure ran
      *
      * @return void
      */
