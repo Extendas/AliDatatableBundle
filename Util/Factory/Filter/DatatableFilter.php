@@ -12,19 +12,25 @@ class DatatableFilter
     const SEARCH_TYPE_LIKE = 'like';
     const SEARCH_TYPE_EQUALS = 'equals';
 
-    protected $search_field = null; //defaults to the field for the column this filter is placed on.
+    /** @var string|null defaults to the field of the column this filter is placed on */
+    protected $search_field = null;
+    /** @var bool */
     protected $multi_select_enabled = false;
 
     /** @var DatatableFilterValue[] */
     protected $filter_values = [];
+    /** @var string */
     protected $search_type;
+    /** @var mixed */
     protected $default_value;
 
     /**
      * DatatableFilter constructor.
-     * @param array $filter_values
+     * @param DatatableFilterValue[] $filter_values
      * @param string $search_type
      * @param mixed $default_value
+     * @param string|null $search_field
+     * @param bool $multi_select_enabled
      */
     public function __construct(array $filter_values, $search_type = self::SEARCH_TYPE_EQUALS, $default_value = null, $search_field = null, $multi_select_enabled = false)
     {
@@ -60,6 +66,7 @@ class DatatableFilter
 
     /**
      * @param string $search_type
+     * @return void
      */
     public function setSearchType($search_type)
     {
@@ -100,21 +107,35 @@ class DatatableFilter
         return $this;
     }
 
+    /**
+     * @return string|null
+     */
     public function getSearchField()
     {
         return $this->search_field;
     }
 
+    /**
+     * @param string|null $search_field
+     * @return void
+     */
     public function setSearchField($search_field)
     {
         $this->search_field = $search_field;
     }
 
+    /**
+     * @return bool
+     */
     public function getMultiSelectEnabled()
     {
         return $this->multi_select_enabled;
     }
 
+    /**
+     * @param bool $multi_select_enabled
+     * @return void
+     */
     public function setMultiSelectEnabled($multi_select_enabled)
     {
         $this->multi_select_enabled = $multi_select_enabled;
@@ -142,13 +163,14 @@ class DatatableFilter
     /**
      * Static helper to create filter for array of entities
      *
-     * @param array $entities
+     * @param array<mixed> $entities
      * @param string $getter
      * @return DatatableFilter
      */
     public static function constructEntityFilter(array $entities, $getter = '__toString')
     {
         $filters = [];
+        /** @var object $entity */
         foreach ($entities as $entity)
         {
             $value = $entity->$getter();
@@ -160,14 +182,18 @@ class DatatableFilter
     /**
      * Static helper to create filter for array of entities
      *
-     * @param array  $entities
+     * @param array<mixed> $entities
      * @param string $label_getter
      *
+     * @param string|null $search_field
+     * @param string $value_getter
+     * @param bool $multi_select_enabled
      * @return DatatableFilter
      */
     public static function constructEntityFilterV2($search_field, array $entities, $label_getter = '__toString', $value_getter = 'getId', $multi_select_enabled = false)
     {
         $filters = [];
+        /** @var object $entity */
         foreach ($entities as $entity)
         {
             $label = $entity->$label_getter();

@@ -6,16 +6,20 @@ use Twig\Environment;
 
 class Renderer
 {
-    /** @var array */
+    /** @var array<int, array{view: string, params?: array<string, mixed>}> */
     protected $_renderers = NULL;
 
-    /** @var array */
+    /** @var array<int|string, mixed> */
     protected $_fields = NULL;
 
-    /** @var int */
+    /** @var int|false */
     protected $_identifier_index = NULL;
     private Environment $twig;
 
+    /**
+     * @param array<int, array{view: string, params?: array<string, mixed>}> $renderers
+     * @param array<int|string, mixed> $fields
+     */
     public function __construct(Environment $twig, array $renderers, array $fields)
     {
         $this->twig = $twig;
@@ -28,7 +32,7 @@ class Renderer
      * return the rendered view using the given content
      * 
      * @param string    $view_path
-     * @param array     $params
+     * @param array<string, mixed> $params
      * 
      * @return string
      */
@@ -51,8 +55,8 @@ class Renderer
     /**
      * apply foreach given cell content the given (if exists) view
      * 
-     * @param array $data 
-     * @param array $objects
+     * @param array<int, array<int, mixed>> $data
+     * @param array<int, mixed> $objects
      * 
      * @return void
      */

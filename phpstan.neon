@@ -1,0 +1,9 @@
+parameters:
+    # level 9 as in DOLUBundle, plus the deprecation rules
+    level: 9
+    paths:
+        - AliDatatableBundle.php
+        - DependencyInjection
+        - EventListener
+        - Twig
+        - Util

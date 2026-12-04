@@ -4,62 +4,42 @@ namespace Ali\DatatableBundle\Tests\TestBundle\Entity;
 
 use Doctrine\ORM\Mapping as ORM;
 
-/**
- * @ORM\Entity
- * @ORM\Table(name="features")
- */
+#[ORM\Entity]
+#[ORM\Table(name: 'features')]
 class Feature
 {
+    #[ORM\Id]
+    #[ORM\GeneratedValue]
+    #[ORM\Column]
+    protected ?int $id = null;
 
-    /**
-     * @ORM\Id
-     * @ORM\Column(type="integer")
-     * @ORM\GeneratedValue(strategy="AUTO")
-     */
-    protected $id;
+    #[ORM\Column(length: 100)]
+    protected string $name = '';
 
-    /**
-     * @ORM\Column(type="string", length=100)
-     */
-    protected $name;
+    #[ORM\Column(nullable: true)]
+    protected ?\DateTime $created_at = null;
 
-    /**
-     * @ORM\ManyToOne(targetEntity="Product", inversedBy="features")
-     * @ORM\JoinColumn(name="product_id", referencedColumnName="id")
-     * */
-    protected $product;
+    #[ORM\ManyToOne(targetEntity: Product::class)]
+    protected ?Product $product = null;
 
-    public function getId()
-    {
-        return $this->id;
-    }
-
-    public function setId($id)
-    {
-        $this->id = $id;
-        return $this;
-    }
-
-    public function getName()
-    {
-        return $this->name;
-    }
-
-    public function setName($name)
+    public function setName(string $name): self
     {
         $this->name = $name;
+
         return $this;
     }
 
-    public function getProduct()
+    public function setCreatedAt(\DateTime $created_at): self
     {
-        return $this->product;
+        $this->created_at = $created_at;
+
+        return $this;
     }
 
-    public function setProduct($product)
+    public function setProduct(Product $product): self
     {
         $this->product = $product;
+
         return $this;
     }
-
 }

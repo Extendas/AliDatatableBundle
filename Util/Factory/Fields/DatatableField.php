@@ -13,6 +13,9 @@ class DatatableField
     /** @var string */
     protected $field;
 
+    /**
+     * @param string $field
+     */
     public function __construct($field)
     {
         $this->field = $field;

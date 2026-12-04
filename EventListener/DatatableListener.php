@@ -54,6 +54,8 @@ class DatatableListener implements EventSubscriberInterface
      * Injects the datatable scripts into the given HTTP Response.
      *
      * @param Response $response A Response instance
+     * @param Request $request
+     * @return void
      */
     protected function _injectDatatableScript(Response $response, Request $request)
     {
@@ -70,12 +72,13 @@ class DatatableListener implements EventSubscriberInterface
         $session       = $request->getSession();
         $dom           = '<script id="alidatatable-scripts" type="text/javascript" nonce="CQp8HV9whIqW2xhqCXCJNWj0K1DvzmFC">';
         $pos_container = strripos($content, 'alidatatable-scripts');
+        /** @var array<string, string> $sess_dta */
         $sess_dta      = $session->get('datatable', []);
         $dta_script    = null;
         if ($sess_dta)
         {
             array_walk($sess_dta, function($part, $key) use (&$sess_dta) {
-                $sess_dta[$key] = trim(preg_replace('/\s\s+/', ' ', $part));
+                $sess_dta[$key] = trim((string)preg_replace('/\s\s+/', ' ', $part));
             });
             $dta_script = implode("\n", $sess_dta);
         }
@@ -94,6 +97,9 @@ class DatatableListener implements EventSubscriberInterface
         $response->setContent($content);
     }
 
+    /**
+     * @return array<string, array{string, int}>
+     */
     public static function getSubscribedEvents(): array
     {
         return [

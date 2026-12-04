@@ -12,9 +12,13 @@ class PrototypeBuilder
     private FormFactoryInterface $form_factory;
     private FormRendererInterface $form_renderer;
 
+    /**
+     * @param string $type
+     */
     public function __construct(FormFactoryInterface $form_factory, FormRendererInterface $form_renderer, $type)
     {
         $this->form_factory = $form_factory;
+        $this->form_renderer = $form_renderer;
         $method = "_{$type}";
         $rc = new \ReflectionClass(__CLASS__);
         if ($rc->hasMethod($method))
@@ -25,7 +29,6 @@ class PrototypeBuilder
         {
             throw new \Exception(sprintf('prototype "%s" not found', $type));
         }
-        $this->form_renderer = $form_renderer;
     }
     
     /**
