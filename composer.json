@@ -13,7 +13,7 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.4",
         "twig/twig": ">=2.9",
         "doctrine/orm": ">=2.3",
         "doctrine/dbal": ">=2.13",
@@ -47,6 +47,11 @@
     "autoload": {
         "psr-0": {
             "Ali\\DatatableBundle": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ali\\DatatableBundle\\": ""
         }
     }
 }

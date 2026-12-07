@@ -2,7 +2,6 @@
 
 namespace Ali\DatatableBundle\DependencyInjection;
 
-use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Config\FileLocator;
 use Symfony\Component\DependencyInjection\Extension\Extension;
@@ -27,15 +26,6 @@ class AliDatatableExtension extends Extension
         $conf   = new Configuration();
         $config = $this->processConfiguration($conf, $configs);
         $container->setParameter('ali_datatable', $config);
-    }
-
-    /**
-     * {@inheritDoc}
-     * @param array<mixed> $config
-     */
-    public function getConfiguration(array $config, ContainerBuilder $container): ?ConfigurationInterface
-    {
-        return new Configuration();
     }
 
 }

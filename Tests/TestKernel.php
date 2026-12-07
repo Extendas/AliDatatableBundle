@@ -3,12 +3,14 @@
 namespace Ali\DatatableBundle\Tests;
 
 use Ali\DatatableBundle\AliDatatableBundle;
+use Ali\DatatableBundle\Tests\TestBundle\Controller\DefaultController;
 use Doctrine\Bundle\DoctrineBundle\DoctrineBundle;
 use Symfony\Bundle\FrameworkBundle\FrameworkBundle;
 use Symfony\Bundle\TwigBundle\TwigBundle;
 use Symfony\Component\Config\Loader\LoaderInterface;
 use Symfony\Component\DependencyInjection\Compiler\CompilerPassInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
+use Symfony\Component\DependencyInjection\Reference;
 use Symfony\Component\HttpKernel\Kernel;
 
 class TestKernel extends Kernel implements CompilerPassInterface
@@ -59,6 +61,10 @@ class TestKernel extends Kernel implements CompilerPassInterface
                 ],
             ]);
             $container->loadFromExtension('ali_datatable', ['all' => ['action' => true, 'search' => false]]);
+            $container->loadFromExtension('twig', ['paths' => [__DIR__ . '/TestBundle/Resources/views' => 'TestBundle']]);
+            $container->register(DefaultController::class)
+                ->setArguments([new Reference('datatable'), new Reference('twig')])
+                ->addTag('controller.service_arguments');
         });
     }
 
