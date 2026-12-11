@@ -21,7 +21,6 @@ abstract class BaseTestCase extends KernelTestCase
 
     protected function setUp(): void
     {
-        $_GET = [];
         Datatable::clearInstances();
         self::bootKernel();
         $this->em = static::getContainer()->get('doctrine.orm.entity_manager');
