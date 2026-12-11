@@ -21,10 +21,10 @@ use Twig\Markup;
 class Datatable
 {
 
-    /** @var array */
+    /** @var array<int, array<int, mixed>>|null */
     protected $_fixed_data = NULL;
 
-    /** @var array */
+    /** @var array{all?: array{action: bool, search: bool}, js: array<mixed>} */
     protected $_config;
 
     /** @var boolean */
@@ -33,7 +33,7 @@ class Datatable
     /** @var boolean */
     protected $_has_renderer_action = false;
 
-    /** @var array */
+    /** @var array<mixed>|null */
     protected $_multiple;
 
     /** @var \Ali\DatatableBundle\Util\Factory\Query\QueryInterface */
@@ -42,28 +42,28 @@ class Datatable
     /** @var \Symfony\Component\HttpFoundation\Request */
     protected $_request;
 
-    /** @var closure */
+    /** @var \Closure|null */
     protected $_renderer = NULL;
 
-    /** @var array */
+    /** @var array<int, array{view: string, params?: array<string, mixed>}>|null */
     protected $_renderers = NULL;
 
-    /** @var Renderer */
+    /** @var Renderer|null */
     protected $_renderer_obj = null;
 
     /** @var boolean */
     protected $_search;
 
-    /** @var array */
+    /** @var array<int> */
     protected $_search_fields = array();
 
-    /** @var array */
+    /** @var array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> */
     protected $_filter_fields = array();
 
-    /** @var array */
+    /** @var array<string, Datatable> */
     protected static $_instances = array();
 
-    /** @var Datatable */
+    /** @var Datatable|null */
     protected static $_current_instance = NULL;
 
     private FormFactoryInterface $form_factory;
@@ -77,7 +77,9 @@ class Datatable
         $this->form_renderer        = $form_renderer;
         $this->entity_manager       = $entity_manager;
         $this->twig                 = $twig;
-        $this->_config              = $parameter_bag->get('ali_datatable');
+        /** @var array{all?: array{action: bool, search: bool}, js: array<mixed>} $config */
+        $config                     = $parameter_bag->get('ali_datatable');
+        $this->_config              = $config;
         $this->_request             = Request::createFromGlobals();
         self::$_current_instance    = $this;
         $this->_applyDefaults();
@@ -134,8 +136,9 @@ class Datatable
      * @param string $alias
      * @param string $type
      * @param string $cond
-     * @param null $force_index
+     * @param string|null $force_index
      *
+     * @param class-string|null $force_index_class
      * @return \Ali\DatatableBundle\Util\Datatable
      */
     public function addJoinWithForcedIndex($join_field, $alias, $type = Join::INNER_JOIN, $cond = '', ?string $force_index = null, ?string $force_index_class = null)
@@ -143,6 +146,7 @@ class Datatable
         $this->addJoin($join_field, $alias, $type, $cond);
         if ($force_index !== null)
         {
+            /** @var class-string $force_index_class */
             $table_name = $this->entity_manager->getClassMetadata($force_index_class)->getTableName();
             $this->getQueryBuilder()->addForcedIndex($table_name, $force_index);
         }
@@ -162,9 +166,12 @@ class Datatable
 
         $id_index      = array_search('_identifier_', array_keys($this->getFields()));
         $ids           = array();
-        array_walk($data, function($val, $key) use ($id_index, &$ids) {
-            $ids[$key] = $val[$id_index];
-        });
+        foreach ($data as $key => $row)
+        {
+            /** @var int|string $row_id */
+            $row_id    = $row[$id_index];
+            $ids[$key] = $row_id;
+        }
         if (!is_null($this->_fixed_data))
         {
             $this->_fixed_data = array_reverse($this->_fixed_data);
@@ -180,6 +187,7 @@ class Datatable
         }
         if (!is_null($this->_renderer_obj))
         {
+            $renderer_obj = $this->_renderer_obj;
             // ->setRenderers() always renders every column through Twig (falling back to
             // _default.html.twig's {{ dt_item }}), so auto-escaping is guaranteed here.
             // The ->setRenderer() closure's output (if any) still needs marking as safe,
@@ -188,7 +196,7 @@ class Datatable
             {
                 $this->_markRendererOutputAsSafe($data, $raw_data);
             }
-            $this->_renderer_obj->applyTo($data, $objects);
+            $renderer_obj->applyTo($data, $objects);
         }
         else
         {
@@ -207,7 +215,7 @@ class Datatable
             });
         }
         $output = array(
-            "sEcho"                => intval($request->get('sEcho')),
+            "sEcho"                => intval($request->query->get('sEcho')),
             "iTotalRecords"        => $total_count,
             "iTotalDisplayRecords" => $total_count,
             "aaData"               => $data
@@ -223,8 +231,8 @@ class Datatable
      * Twig\Markup - the same "already safe" marker the |raw filter produces - so the later
      * Twig pass doesn't mangle them.
      *
-     * @param array $data     data after the renderer closure ran (modified in place)
-     * @param array $raw_data data as it was before the renderer closure ran
+     * @param array<int, array<int, mixed>> $data     data after the renderer closure ran (modified in place)
+     * @param array<int, array<int, mixed>> $raw_data data as it was before the renderer closure ran
      *
      * @return void
      */
@@ -254,8 +262,8 @@ class Datatable
      * escaping - i.e. when the table has no renderer at all, or only a ->setRenderer() closure
      * that may leave some columns (or all rows, for columns it doesn't touch) unrendered.
      *
-     * @param array $data     data after any ->setRenderer() closure ran (modified in place)
-     * @param array $raw_data data as it was before the ->setRenderer() closure ran
+     * @param array<int, array<int, mixed>> $data     data after any ->setRenderer() closure ran (modified in place)
+     * @param array<int, array<int, mixed>> $raw_data data as it was before the ->setRenderer() closure ran
      *
      * @return void
      */
@@ -329,13 +337,16 @@ class Datatable
     /**
      * get fields
      *
-     * @return array
+     * @return array<int|string, \Ali\DatatableBundle\Util\Factory\Fields\DatatableField|string>
      */
     public function getFields()
     {
         return $this->_queryBuilder->getFields();
     }
 
+    /**
+     * @return void
+     */
     public static function clearInstances()
     {
         static::$_instances = array();
@@ -364,7 +375,7 @@ class Datatable
     /**
      * get order field
      *
-     * @return string
+     * @return string|null
      */
     public function getOrderField()
     {
@@ -416,9 +427,9 @@ class Datatable
     /**
      * set entity
      *
-     * @param string $entity_name
+     * @param class-string $entity_name
      * @param string $entity_alias
-     * @param null $forced_index
+     * @param string|null $forced_index
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -439,6 +450,9 @@ class Datatable
         return $this;
     }
 
+    /**
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Fields\DatatableField|string> $fields
+     */
     public function setFields(array $fields): Datatable
     {
         $this->_queryBuilder->setFields($fields);
@@ -448,8 +462,8 @@ class Datatable
     /**
      * Add a field
      *
-     * @param string $key
-     * @param string $value
+     * @param int|string $key
+     * @param \Ali\DatatableBundle\Util\Factory\Fields\DatatableField|string $value
      * @return \Ali\DatatableBundle\Util\Datatable
      */
     public function addField($key, $value)
@@ -463,7 +477,7 @@ class Datatable
     /**
      * Add an array of fields
      *
-     * @param array $fields
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Fields\DatatableField|string> $fields
      * @return \Ali\DatatableBundle\Util\Datatable
      */
     public function addFields(array $fields)
@@ -504,7 +518,7 @@ class Datatable
     /**
      * set fixed data
      *
-     * @param null|array $data
+     * @param array<int, array<int, mixed>>|null $data
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -518,6 +532,7 @@ class Datatable
      * set query builder
      *
      * @param QueryInterface $queryBuilder
+     * @return void
      */
     public function setQueryBuilder(QueryInterface $queryBuilder)
     {
@@ -589,7 +604,7 @@ class Datatable
      *          )
      *       )
      *
-     * @param array $renderers
+     * @param array<int, array{view: string, params?: array<string, mixed>}> $renderers
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -612,7 +627,7 @@ class Datatable
      * set query where
      *
      * @param string $where
-     * @param array  $params
+     * @param array<string, mixed> $params
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -625,7 +640,7 @@ class Datatable
     /**
      * set query group
      *
-     * @param string $groupbywhere
+     * @param string $groupby
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -672,7 +687,7 @@ class Datatable
     /**
      * get multiple
      *
-     * @return array
+     * @return array<mixed>|null
      */
     public function getMultiple()
     {
@@ -686,7 +701,7 @@ class Datatable
      *
      *  ->setMultiple('delete' => array ('title' => "Delete", 'route' => 'route_to_delete' ));
      *
-     * @param array $multiple
+     * @param array<mixed> $multiple
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -699,7 +714,7 @@ class Datatable
     /**
      * get global configuration ( read it from config.yml under ali_datatable)
      *
-     * @return array
+     * @return array{all?: array{action: bool, search: bool}, js: array<mixed>}
      */
     public function getConfiguration()
     {
@@ -709,7 +724,7 @@ class Datatable
     /**
      * get search field
      *
-     * @return array
+     * @return array<int>
      */
     public function getSearchFields()
     {
@@ -723,7 +738,7 @@ class Datatable
      *
      *      ->setSearchFields(array(0,2,5))
      *
-     * @param array $search_fields
+     * @param array<int> $search_fields
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -749,8 +764,8 @@ class Datatable
     /**
      * add query parameter
      *
-     * @param $key
-     * @param $value
+     * @param string $key
+     * @param mixed $value
      *
      * @return Datatable
      */
@@ -763,7 +778,7 @@ class Datatable
     /**
      * get filter field
      *
-     * @return array
+     * @return array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter>
      */
     public function getFilterFields()
     {
@@ -785,7 +800,7 @@ class Datatable
      *                    new DatatableFilterValue(1, $translator->trans('option.yes'))
      *                ))
      *
-     * @param array $filter_fields
+     * @param array<int|string, \Ali\DatatableBundle\Util\Factory\Filter\DatatableFilter> $filter_fields
      *
      * @return \Ali\DatatableBundle\Util\Datatable
      */
@@ -795,12 +810,21 @@ class Datatable
         return $this;
     }
 
+    /**
+     * @param string $hint
+     * @param mixed $value
+     * @return Datatable
+     */
     public function AddQueryHint($hint, $value)
     {
         $this->_queryBuilder->addQueryHint($hint, $value);
         return $this;
     }
 
+    /**
+     * @param string $lowest_entity_field_id
+     * @return void
+     */
     public function setExperimentQuerying($lowest_entity_field_id)
     {
         $this->_queryBuilder->setExperimentalQuerying($lowest_entity_field_id);

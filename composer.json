@@ -13,20 +13,45 @@
         }
     ],
     "require": {
-        "php": "^8.1",
+        "php": "^8.4",
         "twig/twig": ">=2.9",
         "doctrine/orm": ">=2.3",
         "doctrine/dbal": ">=2.13",
         "doctrine/doctrine-bundle": "~1.0|~2.0",
-        "symfony/framework-bundle": "^5.4|^6.4",
-        "symfony/form": "^5.4|^6.4",
-        "symfony/translation": "^5.4|^6.4",
+        "symfony/framework-bundle": "^6.4|^7.4",
+        "symfony/form": "^6.4|^7.4",
+        "symfony/translation": "^6.4|^7.4",
+        "symfony/yaml": "^6.4|^7.4",
         "shipmonk/doctrine-mysql-index-hints": "^3.0"
+    },
+    "require-dev": {
+        "phpstan/extension-installer": "^1.4",
+        "phpstan/phpstan": "^2.1",
+        "phpstan/phpstan-deprecation-rules": "^2.0",
+        "phpstan/phpstan-symfony": "^2.0",
+        "symfony/phpunit-bridge": "^6.4|^7.4",
+        "symfony/twig-bundle": "^6.4|^7.4"
+    },
+    "scripts": {
+        "phpstan": "phpstan analyse --memory-limit=1024M",
+        "phpunit": "simple-phpunit",
+        "install-sf6": "SYMFONY_REQUIRE=6.4.* composer update",
+        "install-sf7": "SYMFONY_REQUIRE=7.4.* composer update"
+    },
+    "config": {
+        "allow-plugins": {
+            "phpstan/extension-installer": true
+        }
     },
     "target-dir": "Ali/DatatableBundle",
     "autoload": {
         "psr-0": {
             "Ali\\DatatableBundle": ""
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Ali\\DatatableBundle\\": ""
         }
     }
 }

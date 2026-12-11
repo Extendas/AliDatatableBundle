@@ -6,11 +6,16 @@ use Ali\DatatableBundle\Util\Exceptions\InvalidFilterValueLabelException;
 
 class DatatableFilterValue
 {
+    /** @var mixed */
     protected $value;
 
     /** @var string */
     protected $label;
 
+    /**
+     * @param mixed $value
+     * @param mixed $label
+     */
     public function __construct($value, $label)
     {
         if (!is_string($label))

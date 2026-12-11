@@ -1,46 +1,36 @@
 <?php
 
-namespace Ali\DatatableBundle\Tests\Util;
+namespace Ali\DatatableBundle\Tests\TestBundle\Tests\Controller;
 
 use Ali\DatatableBundle\Tests\BaseTestCase;
-use Ali\DatatableBundle\Util\Datatable;
+use Symfony\Component\HttpFoundation\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class DefaultControllerTest extends BaseTestCase
 {
-
-    /** @var \Ali\DatatableBundle\Util\Datatable */
-    protected $_datatable;
-
-    /** @var \Symfony\Bundle\FrameworkBundle\Client */
-    protected static $client;
-
-    /** @var array */
-    protected static $params;
-
-    /** @var array */
-    protected static $server;
-
-    /**
-     * {@inheritdoc}
-     */
-    protected function setUp($env = 'test')
+    public function testIndex(): void
     {
-        parent::setUp($env);
-        $client           = parent::createClient();
-        $client->request('GET', '/');
-        $this->_container->set('request', $client->getRequest());
-        $this->_datatable = $this->_container->get('datatable');
+        $response = $this->request('/');
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertStringContainsString('ali-dta_', $response->getContent());
+        $this->assertStringContainsString('<script id="alidatatable-scripts"', $response->getContent());
+        $this->assertStringContainsString('sAjaxSource', $response->getContent());
     }
 
-    public function testIndex()
+    public function testGrid(): void
     {
-        $client  = parent::createClient();
-        $r       = $this->_container->get('router')->generate('alidatatable_test_homepage');
-        $crawler = $client->request('GET', $r);
-        $res     = $client->getResponse();
-        $this->assertContains(
-                "ali-dta_", $res->getContent()
-        );
+        $response = $this->request('/grid', ['sEcho' => '1']);
+
+        $this->assertSame(200, $response->getStatusCode());
+        $this->assertSame([['Laptop', 'New laptop', 1]], json_decode($response->getContent(), true)['aaData']);
     }
 
+    private function request(string $uri, array $query = []): Response
+    {
+        // the datatable reads the query from $_GET
+        $_GET = $query;
+
+        return self::$kernel->handle(Request::create($uri, 'GET', $query));
+    }
 }

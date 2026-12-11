@@ -2,95 +2,66 @@
 
 namespace Ali\DatatableBundle\Tests;
 
-use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
-use Doctrine\Common\Annotations\AnnotationRegistry;
-use Ali\DatatableBundle\Tests\TestBundle\Entity;
+use Ali\DatatableBundle\Tests\TestBundle\Entity\Category;
+use Ali\DatatableBundle\Tests\TestBundle\Entity\Feature;
+use Ali\DatatableBundle\Tests\TestBundle\Entity\Product;
+use Ali\DatatableBundle\Util\Datatable;
+use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\Tools\SchemaTool;
+use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 
-class BaseTestCase extends WebTestCase
+abstract class BaseTestCase extends KernelTestCase
 {
+    protected EntityManagerInterface $em;
 
-    /** @var \Doctrine\ORM\EntityManager */
-    protected $_em;
-
-    /** @var ContainerInterface */
-    protected $_container;
-
-    /**
-     * Creates a Kernel.
-     *
-     * Available options:
-     *
-     *  * environment
-     *  * debug
-     *
-     * @param array $options An array of options
-     *
-     * @return HttpKernelInterface A HttpKernelInterface instance
-     */
-    static protected function createKernel(array $options = array())
+    protected static function getKernelClass(): string
     {
-        return new AppKernel('test', true);
+        return TestKernel::class;
+    }
+
+    protected function setUp(): void
+    {
+        Datatable::clearInstances();
+        self::bootKernel();
+        $this->em = static::getContainer()->get('doctrine.orm.entity_manager');
+        $this->createFixtures();
+    }
+
+    protected function tearDown(): void
+    {
+        $_GET = [];
+        parent::tearDown();
     }
 
     /**
-     * {@inheritdoc}
+     * The datatable reads $_GET when it is built, so the query is set before fetching the service.
      */
-    protected function setUp()
+    protected function createDatatable(array $query = []): Datatable
     {
-        $kernel           = static::createKernel();
-        $kernel->boot();
-        $this->_container = $kernel->getContainer();
-        $this->_em        = $this->_container->get('doctrine.orm.entity_manager');
-        AnnotationRegistry::registerFile($kernel->getRootDir() . "/../vendor/doctrine/orm/lib/Doctrine/ORM/Mapping/Driver/DoctrineAnnotations.php");
-        if (!isset($GLOBALS['TEST_CHARGED']))
+        $_GET = $query;
+
+        return static::getContainer()->get('datatable');
+    }
+
+    protected function decode(Datatable $datatable): array
+    {
+        return json_decode($datatable->execute()->getContent(), true);
+    }
+
+    private function createFixtures(): void
+    {
+        $schema_tool = new SchemaTool($this->em);
+        $schema_tool->createSchema($this->em->getMetadataFactory()->getAllMetadata());
+
+        $category = (new Category())->setName('CatA');
+        $product = (new Product())->setName('Laptop')->setPrice('1000.00')->setDescription('New laptop')->setCategory($category);
+        $this->em->persist($category);
+        $this->em->persist($product);
+        foreach (['CPU I7 Generation' => 1, 'SolidState drive' => 2, 'SLI graphic card' => 3] as $name => $day)
         {
-            $this->_createSchemas();
-            $this->_insertData();
-            $GLOBALS['TEST_CHARGED'] = true;
+            $this->em->persist((new Feature())->setName($name)->setProduct($product)->setCreatedAt(new \DateTime("2026-01-0{$day} 12:00:00")));
         }
+        $this->em->flush();
+        $this->em->clear();
     }
-
-    /**
-     * create schema from annotation mapping files
-     * @return void
-     */
-    protected function _createSchemas()
-    {
-        $schemaTool = new \Doctrine\ORM\Tools\SchemaTool($this->_em);
-        $classes    = array(
-            $this->_em->getClassMetadata("\Ali\DatatableBundle\Tests\TestBundle\Entity\Category"),
-            $this->_em->getClassMetadata("\Ali\DatatableBundle\Tests\TestBundle\Entity\Product"),
-            $this->_em->getClassMetadata("\Ali\DatatableBundle\Tests\TestBundle\Entity\Feature"),
-        );
-        $schemaTool->dropSchema($classes);
-        $schemaTool->createSchema($classes);
-    }
-
-    protected function _insertData()
-    {
-        $em = $this->_em;
-        $c  = (new Entity\Category)
-                ->setName('CatA');
-        $p  = (new Entity\Product)
-                ->setName('Laptop')
-                ->setPrice(1000)
-                ->setDescription('New laptop')
-                ->setCategory($c);
-        $f  = (new Entity\Feature)
-                ->setName('CPU I7 Generation')
-                ->setProduct($p);
-        $f1 = (new Entity\Feature)
-                ->setName('SolidState drive')
-                ->setProduct($p);
-        $f2 = (new Entity\Feature)
-                ->setName('SLI graphic card ')
-                ->setProduct($p);
-        $em->persist($c);
-        $em->persist($p);
-        $em->persist($f);
-        $em->persist($f1);
-        $em->persist($f2);
-        $em->flush();
-    }
-
 }

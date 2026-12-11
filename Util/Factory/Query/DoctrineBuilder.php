@@ -26,7 +26,7 @@ class DoctrineBuilder implements QueryInterface
     private const SEARCH_MODE_IN = 'in';
     private const SEARCH_MODE_BETWEEN = 'between';
 
-    /** @var \Doctrine\ORM\EntityManager */
+    /** @var EntityManagerInterface */
     protected $em;
 
     /** @var \Symfony\Component\HttpFoundation\Request */
@@ -41,10 +41,10 @@ class DoctrineBuilder implements QueryInterface
     /** @var string */
     protected $entity_alias;
 
-    /** @var DatatableField[]|array */
+    /** @var array<int|string, DatatableField|string> */
     protected $fields;
 
-    /** @var string */
+    /** @var string|null */
     protected $order_field = NULL;
 
     /** @var string */
@@ -53,22 +53,22 @@ class DoctrineBuilder implements QueryInterface
     /** @var string */
     protected $where = NULL;
 
-    /** @var array */
+    /** @var array<int, array<int, string>> */
     protected $joins = array();
 
     /** @var boolean */
     protected $has_action = true;
 
-    /** @var array */
+    /** @var array<mixed>|null */
     protected $fixed_data = NULL;
 
-    /** @var closure */
+    /** @var \Closure|null */
     protected $renderer = NULL;
 
     /** @var boolean */
     protected $search = FALSE;
 
-    /** @var array */
+    /** @var array<string, mixed> */
     protected $query_hints;
 
     /** @var IndexHint[] */
@@ -89,18 +89,18 @@ class DoctrineBuilder implements QueryInterface
      * get the search dql
      *
      * @param \Doctrine\ORM\QueryBuilder $queryBuilder
-     * @param array $filter_fields
+     * @param array<int|string, DatatableFilter> $filter_fields
      * @throws \Exception
+     * @return void
      */
     protected function _addSearch(\Doctrine\ORM\QueryBuilder $queryBuilder, array $filter_fields=[])
     {
         if ($this->search == TRUE)
         {
-            $request       = $this->request;
             $search_fields = array_values($this->fields);
             foreach ($search_fields as $i => $search_field)
             {
-                $search_param = $request->get("sSearch_{$i}");
+                $search_param = $this->request->query->get("sSearch_{$i}");
 
                 $filter = $filter_fields[$i] ?? null;
                 $is_required_date_filter = $filter instanceof DateTimeFilter && $filter->isRequired();
@@ -108,14 +108,18 @@ class DoctrineBuilder implements QueryInterface
                 {
                     $search_field = new DatatableField($search_field);
                 }
-                if ($search_param !== false && $search_param != '' || $is_required_date_filter)
+                if ($search_param != '' || $is_required_date_filter)
                 {
-                    $this->addSearchForColumn($queryBuilder, $search_param, $i, $search_field, $filter);
+                    /** @var string|null $search_param */
+                    $this->addSearchForColumn($queryBuilder, $search_param, (int)$i, $search_field, $filter);
                 }
             }
         }
     }
 
+    /**
+     * @return void
+     */
     public function addSearchForColumn(\Doctrine\ORM\QueryBuilder $queryBuilder, ?string $search_value, int $index, DatatableField $field, ?DatatableFilter $filter)
     {
         $search_field = $field->getField();
@@ -183,7 +187,7 @@ class DoctrineBuilder implements QueryInterface
                 $queryBuilder->setParameter("ssearch{$index}", "%{$search_value}%");
                 break;
             case self::SEARCH_MODE_IN:
-                $parts = explode(',', $search_value);
+                $parts = explode(',', (string)$search_value);
                 $search_values = [];
                 foreach ($parts as $part)
                 {
@@ -214,13 +218,7 @@ class DoctrineBuilder implements QueryInterface
                 else
                 {
                     // make sure to get the full last minute
-                    $end->setTime($end->format('H'), $end->format('i'), 59);
-                }
-
-                if ($field !== null && is_array($field) && current($field) instanceof DQLDatatableField)
-                {
-                    $field = current($field);
-                    $search_field = $field->getField();
+                    $end->setTime((int)$end->format('H'), (int)$end->format('i'), 59);
                 }
 
                 $queryBuilder->{$search_type}("$search_field >= :ssearch_start{$index} AND $search_field <= :ssearch_end{$index}");
@@ -244,7 +242,7 @@ class DoctrineBuilder implements QueryInterface
         if ($joined_field_alias === null)
         {
             $joined_field_alias = "cj{$index}";
-            $queryBuilder->leftJoin($field->getField(), $joined_field_alias, Join::LEFT_JOIN);
+            $queryBuilder->leftJoin($field->getField(), $joined_field_alias);
         }
 
         return $joined_field_alias;
@@ -253,7 +251,7 @@ class DoctrineBuilder implements QueryInterface
     /**
      * convert object to array
      * @param object $object
-     * @return array
+     * @return array<string, mixed>
      */
     protected function _toArray($object)
     {
@@ -283,6 +281,7 @@ class DoctrineBuilder implements QueryInterface
      * @param string $type
      * @param string $cond
      *
+     * @param 'ON'|'WITH'|null $condition_type
      * @return DoctrineBuilder
      */
     public function addJoin($join_field, $alias, $type = Join::INNER_JOIN, $cond = '', $condition_type = Join::WITH)
@@ -303,17 +302,19 @@ class DoctrineBuilder implements QueryInterface
      * will be given parameters: ['2017-01-01 01:01:01', '2017-01-01 01:01:01']
      *
      * @param Query $query
-     * @return array
+     * @return array<int, mixed>
      */
     public function getSQLParamsFromQuery(Query $query)
     {
-        $dql = $query->getDQL();
+        $dql = (string)$query->getDQL();
 
         $matches = []; $params = [];
         preg_match_all("/[^:]{1}(\?[0-9]|:[a-z]+[a-zA-Z0-9_]*)([ ,)(=><.\n]|$)/", $dql, $matches);
         foreach ($matches[1] as $k=>$v) {
             $var_name = substr($v, 1);
-            $params[$k] = $query->getParameter($var_name)->getValue();
+            /** @var Query\Parameter $parameter */
+            $parameter = $query->getParameter($var_name);
+            $params[$k] = $parameter->getValue();
             // exception here for datetime.. might be more exceptions needed here..
             if ($params[$k] instanceof \DateTime) {
                 $params[$k] = $params[$k]->format('Y-m-d H:i:s');
@@ -327,9 +328,9 @@ class DoctrineBuilder implements QueryInterface
      * Helper to execute native SQL through Doctrine
      *
      * @param string $sql
-     * @param array $params
+     * @param array<int, mixed> $params
      *
-     * @return array
+     * @return array<int, array<string, mixed>>
      */
     protected function executeNativeSQL($sql, $params)
     {
@@ -338,7 +339,9 @@ class DoctrineBuilder implements QueryInterface
         // neither so we're manually changing each ? to the corresponding parameter..
         $pos = 0;
         while (($pos = strpos($sql, '?', $pos)) !== false) {
-            $sql = sprintf("%s'%s'%s", substr($sql, 0, $pos), array_shift($params), substr($sql,$pos+1));
+            /** @var string|int|float|null $param */
+            $param = array_shift($params);
+            $sql = sprintf("%s'%s'%s", substr($sql, 0, $pos), $param, substr($sql,$pos+1));
         }
 
         $stmt = $this->queryBuilder->getEntityManager()->getConnection()->prepare($sql);
@@ -349,7 +352,8 @@ class DoctrineBuilder implements QueryInterface
     /**
      * get total records
      *
-     * @return integer
+     * @param array<int|string, DatatableFilter> $filter_fields
+     * @return mixed
      */
     public function getTotalRecords(array $filter_fields=[])
     {
@@ -366,8 +370,10 @@ class DoctrineBuilder implements QueryInterface
             $qb->select(" count(distinct {$this->fields['_identifier_']}) as sclr0");
             $query = $qb->getQuery();
 
+            /** @var string $query_sql */
+            $query_sql = $query->getSQL();
             // annoying Doctrine version difference sclr0 vs sclr_0
-            if (strpos($query->getSQL(), 'sclr_0') !== false)
+            if (strpos($query_sql, 'sclr_0') !== false)
             {
                 $sclr = 'sclr_0';
             }
@@ -379,11 +385,16 @@ class DoctrineBuilder implements QueryInterface
             $params = $this->getSQLParamsFromQuery($query);
             $this->addForcedIndexesToQuery($query);
             // trick here is to use a subquery suming the sclr0 distinct count
-            $sql = "SELECT SUM($sclr) as total FROM (" . $query->getSQL() . ") AS sumqry";
+            /** @var string $count_sql */
+            $count_sql = $query->getSQL();
+            $sql = "SELECT SUM($sclr) as total FROM (" . $count_sql . ") AS sumqry";
             $result = $this->executeNativeSQL($sql, $params);
-            return (int)$result[0]['total'];
+            /** @var int|string|null $total */
+            $total = $result[0]['total'];
+            return (int)$total;
         }
 
+        /** @var array<mixed> $gb */
         $gb = $qb->getDQLPart('groupBy');
         if (empty($gb) || !in_array($this->fields['_identifier_'], $gb))
         {
@@ -408,14 +419,15 @@ class DoctrineBuilder implements QueryInterface
      */
     public function addSorting()
     {
-        $request    = $this->request;
         $dql_fields = array_values($this->fields);
+        /** @var int|null $sort_col numeric string from the request, used as list index */
+        $sort_col   = $this->request->query->get('iSortCol_0');
 
         // add sorting
-        if ($request->get('iSortCol_0') !== null)
+        if ($sort_col !== null)
         {
 
-            $order_field = current(explode(' as ', $dql_fields[$request->get('iSortCol_0')]));
+            $order_field = current(explode(' as ', (string)$dql_fields[$sort_col]));
         }
         else
         {
@@ -425,14 +437,14 @@ class DoctrineBuilder implements QueryInterface
 
         if ($order_field !== null)
         {
-            $field = $dql_fields[$request->get('iSortCol_0')];
+            $field = $dql_fields[$sort_col];
             if ($field instanceof DQLDatatableField)
             {
-                $qb->orderBy($field->getAlias(), $request->get('sSortDir_0', 'asc'));
+                $qb->orderBy($field->getAlias(), $this->request->query->get('sSortDir_0', 'asc'));
             }
             else
             {
-                $qb->orderBy($order_field, $request->get('sSortDir_0', 'asc'));
+                $qb->orderBy($order_field, $this->request->query->get('sSortDir_0', 'asc'));
             }
         }
         else
@@ -443,8 +455,8 @@ class DoctrineBuilder implements QueryInterface
     }
 
     /**
-     * @param array $filter_fields
-     * @return string
+     * @param array<int|string, DatatableFilter> $filter_fields
+     * @return array{string|null, mixed}
      * @throws \Exception
      */
     public function getQuery(array $filter_fields=[])
@@ -484,7 +496,7 @@ class DoctrineBuilder implements QueryInterface
     }
 
     /**
-     * @return \Doctrine\Common\Collections\ArrayCollection
+     * @return \Doctrine\Common\Collections\ArrayCollection<int, \Doctrine\ORM\Query\Parameter>
      */
     public function getParameters()
     {
@@ -494,12 +506,11 @@ class DoctrineBuilder implements QueryInterface
     /**
      * get data
      *
-     * @return array
+     * @param array<int|string, DatatableFilter> $filter_fields
+     * @return array{array<int, array<int, mixed>>, array<int, mixed>}
      */
     public function getData(array $filter_fields=[])
     {
-        $request    = $this->request;
-
         $qb = $this->addSorting();
 
         // extract alias selectors
@@ -527,8 +538,8 @@ class DoctrineBuilder implements QueryInterface
         // add search
         $this->_addSearch($qb, $filter_fields);
 
-        $display_length = (int) $request->get('iDisplayLength');
-        $display_start = (int) $request->get('iDisplayStart');
+        $display_length = (int) $this->request->query->get('iDisplayLength');
+        $display_start = (int) $this->request->query->get('iDisplayStart');
         if($display_length > 10000) //Magic!
         {
             $display_length = 10000;
@@ -548,7 +559,7 @@ class DoctrineBuilder implements QueryInterface
             $ids = array_column($ids, 'id');
 
             $qb->andWhere(sprintf('%s IN (:_ids_)', $this->_lowest_entity_field_id));
-            $qb->setParameter('_ids_', array_values($ids));
+            $qb->setParameter('_ids_', $ids);
         }
         elseif ($display_length > 0)
         {
@@ -613,7 +624,7 @@ class DoctrineBuilder implements QueryInterface
             }
             return $parts[1];
         };
-        $__getValue = function($prop, $object, $has_add_select, $field)use(&$__getValue, $__getKey) {
+        $__getValue = function($prop, $object, $has_add_select, $field)use(&$__getValue) {
             if ($field instanceof DQLDatatableField)
             {
                 return $object[$field->getAlias()];
@@ -637,7 +648,7 @@ class DoctrineBuilder implements QueryInterface
             $strpos = strpos($prop, '.');
             if ($strpos > 0)
             {
-                $_prop     = substr($prop, 0, strpos($prop, '.'));
+                $_prop     = substr($prop, 0, $strpos);
                 $ref_class = new \ReflectionClass($object);
                 $property  = $ref_class->getProperty($_prop);
                 $property->setAccessible(true);
@@ -653,6 +664,7 @@ class DoctrineBuilder implements QueryInterface
             $property->setAccessible(true);
             return $property->getValue($object);
         };
+        /** @var array<int, object|array<mixed>> $objects */
         foreach ($objects as $object)
         {
             $item = array();
@@ -686,7 +698,7 @@ class DoctrineBuilder implements QueryInterface
     }
 
     /**
-     * @return array
+     * @return array<int, array<int, string>>
      */
     public function getJoins()
     {
@@ -696,7 +708,7 @@ class DoctrineBuilder implements QueryInterface
     /**
      * get fields
      *
-     * @return array
+     * @return array<int|string, DatatableField|string>
      */
     public function getFields()
     {
@@ -706,7 +718,7 @@ class DoctrineBuilder implements QueryInterface
     /**
      * get order field
      *
-     * @return string
+     * @return string|null
      */
     public function getOrderField()
     {
@@ -736,10 +748,10 @@ class DoctrineBuilder implements QueryInterface
     /**
      * set entity
      *
-     * @param string $entity_name
+     * @param class-string $entity_name
      * @param string $entity_alias
      *
-     * @return Datatable
+     * @return $this
      */
     public function setEntity($entity_name, $entity_alias)
     {
@@ -752,9 +764,9 @@ class DoctrineBuilder implements QueryInterface
     /**
      * set fields
      *
-     * @param DatatableField[]|array $fields
+     * @param array<int|string, DatatableField|string> $fields
      *
-     * @return Datatable
+     * @return $this
      */
     public function setFields(array $fields)
     {
@@ -769,7 +781,7 @@ class DoctrineBuilder implements QueryInterface
      * @param string $order_field
      * @param string $order_type
      *
-     * @return Datatable
+     * @return $this
      */
     public function setOrder($order_field, $order_type)
     {
@@ -782,9 +794,9 @@ class DoctrineBuilder implements QueryInterface
     /**
      * set fixed data
      *
-     * @param array|null $data
+     * @param array<mixed>|null $data
      *
-     * @return Datatable
+     * @return $this
      */
     public function setFixedData($data)
     {
@@ -796,9 +808,9 @@ class DoctrineBuilder implements QueryInterface
      * set query where
      *
      * @param string $where
-     * @param array  $params
+     * @param array<string, mixed> $params
      *
-     * @return Datatable
+     * @return $this
      */
     public function setWhere($where, array $params = array())
     {
@@ -815,7 +827,7 @@ class DoctrineBuilder implements QueryInterface
      *
      * @param string $group
      *
-     * @return Datatable
+     * @return $this
      */
     public function setGroupBy($group)
     {
@@ -828,7 +840,7 @@ class DoctrineBuilder implements QueryInterface
      *
      * @param bool $search
      *
-     * @return Datatable
+     * @return $this
      */
     public function setSearch($search)
     {
@@ -851,9 +863,9 @@ class DoctrineBuilder implements QueryInterface
 
     /**
      * @param string $hint
-     * @param bool $value
+     * @param mixed $value
      *
-     * @return DoctrineBuilder
+     * @return $this
      */
     public function AddQueryHint($hint, $value)
     {
@@ -862,7 +874,7 @@ class DoctrineBuilder implements QueryInterface
     }
 
     /**
-     * @return array
+     * @return array<string, mixed>
      */
     public function getQueryHints()
     {
@@ -871,6 +883,7 @@ class DoctrineBuilder implements QueryInterface
 
     /**
      * @param Query $query
+     * @return void
      */
     private function addQueryHintsToQuery(Query $query)
     {
@@ -885,6 +898,10 @@ class DoctrineBuilder implements QueryInterface
         }
     }
 
+    /**
+     * @param string $lowest_entity_field_id
+     * @return void
+     */
     public function setExperimentalQuerying($lowest_entity_field_id)
     {
         $this->_lowest_entity_field_id = $lowest_entity_field_id;
@@ -892,6 +909,7 @@ class DoctrineBuilder implements QueryInterface
 
     /**
      * @param Query $query
+     * @return void
      */
     private function addForcedIndexesToQuery(Query $query)
     {
@@ -909,6 +927,7 @@ class DoctrineBuilder implements QueryInterface
      *
      * @param string $where
      *
+     * @return void
      */
     public function andWhere($where)
     {
@@ -918,8 +937,9 @@ class DoctrineBuilder implements QueryInterface
     /**
      * add query parameter
      *
-     * @param $key
-     * @param $value
+     * @param string $key
+     * @param mixed $value
+     * @return void
      */
     public function setParameter($key, $value)
     {

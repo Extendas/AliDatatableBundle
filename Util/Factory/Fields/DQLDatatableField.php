@@ -41,8 +41,8 @@ class DQLDatatableField extends DatatableField
     /**
      * DQLDatatableField constructor.
      *
-     * @param $dql
-     * @param $alias
+     * @param string $dql
+     * @param string $alias
      * @param bool $needs_having
      */
     public function __construct($dql, $alias, $needs_having=false)

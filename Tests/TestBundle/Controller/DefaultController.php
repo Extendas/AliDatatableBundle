@@ -2,57 +2,46 @@
 
 namespace Ali\DatatableBundle\Tests\TestBundle\Controller;
 
-use Symfony\Bundle\FrameworkBundle\Controller\Controller;
+use Ali\DatatableBundle\Tests\TestBundle\Entity\Product;
+use Ali\DatatableBundle\Util\Datatable;
 use Symfony\Component\HttpFoundation\Response;
+use Twig\Environment;
 
-class DefaultController extends Controller
+class DefaultController
 {
-
-    /**
-     * set datatable configs
-     * 
-     * @return \Ali\DatatableBundle\Util\Datatable
-     */
-    private function _datatable()
+    public function __construct(private Datatable $datatable, private Environment $twig)
     {
-        return $this->get('datatable')
-                        ->setEntity("Ali\DatatableBundle\Tests\TestBundle\Entity\Product", "p")
-                        ->setFields(
-                                array(
-                                    "title"        => 'p.name',
-                                    "description"  => 'p.description',
-                                    "_identifier_" => 'p.id')
-                        )
-                        ->setWhere(
-                                'p.id > :id', array('id' => 0)
-                        )
-                        ->setOrder("p.id", "desc")
-                        ->setHasAction(true);
     }
 
-    /**
-     * Grid action
-     * @return Response
-     */
-    public function gridAction()
+    public function indexAction(): Response
     {
-        return $this->_datatable()->execute();
+        $this->configureDatatable();
+
+        return new Response($this->twig->render('@TestBundle/Default/index.html.twig'));
     }
 
-    public function indexAction()
+    public function gridAction(): Response
     {
-        $this->_datatable();
-        return $this->render('TestBundle:Default:index.html.twig');
+        return $this->configureDatatable()->execute();
     }
 
-    public function editAction($id)
+    public function editAction(int $id): Response
     {
         return new Response('test');
     }
 
-    public function deleteAction($id)
+    public function deleteAction(int $id): Response
     {
         return new Response('test');
     }
 
+    private function configureDatatable(): Datatable
+    {
+        return $this->datatable
+            ->setEntity(Product::class, 'p')
+            ->setFields(['title' => 'p.name', 'description' => 'p.description', '_identifier_' => 'p.id'])
+            ->setWhere('p.id > :id', ['id' => 0])
+            ->setOrder('p.id', 'desc')
+            ->setHasAction(true);
+    }
 }

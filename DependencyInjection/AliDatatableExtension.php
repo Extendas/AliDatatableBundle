@@ -2,11 +2,10 @@
 
 namespace Ali\DatatableBundle\DependencyInjection;
 
-use Symfony\Component\Config\Definition\ConfigurationInterface;
 use Symfony\Component\DependencyInjection\ContainerBuilder;
 use Symfony\Component\Config\FileLocator;
-use Symfony\Component\HttpKernel\DependencyInjection\Extension;
-use Symfony\Component\DependencyInjection\Loader;
+use Symfony\Component\DependencyInjection\Extension\Extension;
+use Symfony\Component\DependencyInjection\Loader\PhpFileLoader;
 
 /**
  * This is the class that loads and manages your bundle configuration
@@ -18,38 +17,15 @@ class AliDatatableExtension extends Extension
 
     /**
      * {@inheritDoc}
+     * @param array<mixed> $configs
      */
-    public function load(array $configs, ContainerBuilder $container)
+    public function load(array $configs, ContainerBuilder $container): void
     {
-        $loader = new Loader\YamlFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
-        $loader->load('services.yml');
+        $loader = new PhpFileLoader($container, new FileLocator(__DIR__ . '/../Resources/config'));
+        $loader->load('services.php');
         $conf   = new Configuration();
         $config = $this->processConfiguration($conf, $configs);
         $container->setParameter('ali_datatable', $config);
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function getXsdValidationBasePath(): false|string
-    {
-        return __DIR__ . '/../Resources/config/schema';
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function getNamespace(): string
-    {
-        return 'http://symfony.com/schema/dic/doctrine';
-    }
-
-    /**
-     * {@inheritDoc}
-     */
-    public function getConfiguration(array $config, ContainerBuilder $container): ?ConfigurationInterface
-    {
-        return new Configuration($container->getParameter('kernel.debug'));
     }
 
 }
